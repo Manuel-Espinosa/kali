@@ -1,0 +1,44 @@
+services:
+  kali:
+    build: .                             # build from local Dockerfile
+    container_name: kali-desktop
+    hostname: kali
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+
+    # privileged enables all capabilities (user namespaces for bwrap/glycin,
+    # NET_ADMIN for network tools, SYS_PTRACE for debugging/reversing)
+    privileged: true
+    security_opt:
+      - seccomp:unconfined
+
+    ports:
+      - "6080:6080"                     # noVNC  → http://localhost:6080/vnc.html
+      - "5901:5901"                     # native VNC (external VNC client)
+      - "2222:22"                       # SSH (optional, see note below)
+
+    environment:
+      VNC_PASSWORD: ${VNC_PASSWORD:-kali}
+      RESOLUTION:   ${RESOLUTION:-1920x1080}
+
+    volumes:
+      - kali-home:/root                 # configs, projects and ~/bin persist
+      - ./shared:/root/shared           # shared folder host ↔ container
+
+    shm_size: "2gb"                     # prevents crashes in Chromium/Firefox
+
+    networks:
+      - kali-net
+
+# ── To use SSH inside the container:
+#    docker exec -it kali-desktop bash
+#    apt install openssh-server && service ssh start
+# ──────────────────────────────────────────────────────────────────────────────
+
+networks:
+  kali-net:
+    driver: bridge
+
+volumes:
+  kali-home:                            # named volume → survives docker down
